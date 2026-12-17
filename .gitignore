@@ -1,0 +1,29 @@
+# 依赖与虚拟环境
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# 环境变量与本地数据
+.env
+.env.*
+!.env.example
+backend/data/
+*.db
+*.sqlite3
+
+# 构建产物
+dist/
+build/
+*.tsbuildinfo
+
+# 日志与系统文件
+*.log
+.DS_Store
+.idea/
+.vscode/
+
+# 行政区划地图数据（由 npm run geo 生成，体积约 20MB，不入库）
+frontend/public/geo/
