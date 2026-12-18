@@ -1,8 +1,28 @@
 export type Mode = 'visited' | 'wishlist';
 export type Level = 'city' | 'county';
+export type MergeStatus = 'pending' | 'accepted' | 'rejected';
+export type UserRelationStatus = 'none' | 'pending_sent' | 'pending_received' | 'accepted';
+
+export interface UserBrief {
+  id: number;
+  username: string;
+  nickname: string;
+  avatar_color: string;
+}
+
+export interface User extends UserBrief {
+  created_at: string;
+}
+
+export interface AuthResponse {
+  access_token: string;
+  token_type: 'bearer';
+  user: User;
+}
 
 export interface Region {
   id: number;
+  user_id: number;
   adcode: string;
   name: string;
   level: Level;
@@ -14,6 +34,7 @@ export interface Region {
 
 export interface Spot {
   id: number;
+  user_id: number;
   name: string;
   lng: number;
   lat: number;
@@ -32,6 +53,83 @@ export interface Stats {
   wishlist_cities: number;
   wishlist_counties: number;
   wishlist_spots: number;
+}
+
+export interface UserSearchItem extends UserBrief {
+  visited_cities: number;
+  wishlist_cities: number;
+  visited_regions: number;
+  wishlist_regions: number;
+  merge_status: UserRelationStatus;
+  merge_request_id: number | null;
+}
+
+export interface MergeRequestItem {
+  id: number;
+  requester: UserBrief;
+  target: UserBrief;
+  status: MergeStatus;
+  message: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FriendItem {
+  merge_id: number;
+  user: UserBrief;
+  visited_cities: number;
+  wishlist_cities: number;
+  visited_regions: number;
+  wishlist_regions: number;
+  merged_at: string;
+}
+
+export interface MergeOverview {
+  incoming: MergeRequestItem[];
+  outgoing: MergeRequestItem[];
+  friends: FriendItem[];
+}
+
+export interface OverlayEntry {
+  user_id: number;
+  username: string;
+  nickname: string;
+  avatar_color: string;
+  mode: Mode;
+  created_at: string;
+}
+
+export interface OverlayRegionItem {
+  adcode: string;
+  name: string;
+  level: Level;
+  province: string | null;
+  parent_name: string | null;
+  entries: OverlayEntry[];
+  visited_user_ids: number[];
+  wishlist_user_ids: number[];
+}
+
+export interface OverlayResponse {
+  users: UserBrief[];
+  regions: OverlayRegionItem[];
+}
+
+export interface CommonWishlistItem {
+  adcode: string;
+  name: string;
+  level: Level;
+  province: string | null;
+  parent_name: string | null;
+  count: number;
+  total_users: number;
+  users: UserBrief[];
+}
+
+export interface CommonWishlistResponse {
+  users: UserBrief[];
+  total_users: number;
+  items: CommonWishlistItem[];
 }
 
 export type RegionInput = Pick<Region, 'adcode' | 'name' | 'level' | 'mode' | 'province' | 'parent_name'>;

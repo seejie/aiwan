@@ -1,21 +1,25 @@
 # 爱玩 aiwan
 
-一个个人旅行足迹应用。第一个功能是**中国足迹地图**：在地图上按「地级市 / 区县」点亮你去过（已去）和想去（想去）的地方，也可以单独点亮某个景点。数据保存在本地 SQLite 中。
+一个支持多用户协作的中国旅行足迹应用：在地图上按「地级市 / 区县」点亮你去过（已去）和想去（想去）的地方，支持搜索其他用户发起轨迹合并，同意后可叠加多人足迹并一键发现「共同想去的目的地」。数据保存在本地 SQLite 中。
 
-> 当前阶段：菜单 1「足迹地图」已完成，菜单 2–4 为占位页面（开发中）。
+> 当前阶段：多用户登录注册、模拟账号、足迹地图（个人 + 多人叠加）与「共同想去目的地」视图已完成；菜单 2–4 为占位页面（开发中）。
 
 ## 功能
 
-- **足迹地图**：全国地级市视图；可下钻到某个城市的区县视图（带「返回全国」按钮）。
-- **两种模式**：「已去」（橙红）和「想去」（蓝色），顶部有图例。
-- **三种点击行为**（地图上方的切换条）：
-  - 点击点亮：点击未点亮的区域，立即按当前模式点亮；再次点击已点亮的区域会弹出小卡片，可改模式、取消点亮或查看下辖区县。
-  - 点击下钻：点击城市进入它的区县地图。
-  - 点击标景点：点击地图任意位置取点，填写名称后点亮景点。
-- **搜索录入**：搜索框可输入城市或区县名（支持模糊匹配），选中后按当前模式点亮。
-- **景点**：可手动输入「名称 + 经纬度」，也可在地图上点选坐标；以图钉标记显示，颜色跟随模式。
-- **统计与列表**：右侧显示已去城市数 / 区县数 / 省份数 / 景点数、想去数量；列表支持切换模式和删除。
-- 区县在全国视图中以小圆点标出，进入对应城市后以色块显示。
+- **登录与注册**：支持用户名/密码注册与登录（PBKDF2-SHA256 密码哈希 + HS256 Bearer Token 鉴权），按用户隔离足迹数据；顶部栏提供快捷账号切换与退出登录。
+- **预置模拟账号**（首次启动自动幂等写入，密码均为 `123456`）：
+  - `xiaoming`（林小明）：已去 9 城 2 区县，想去 8 城 2 区县
+  - `xiaohong`（苏小红）：已去 9 城 2 区县，想去 8 城 2 区县
+  - 两人在北京/上海/杭州（已去）及成都/拉萨/丽江/大理/三亚/哈尔滨（想去，含成都市锦江区）上有丰富重合，方便直接体验多人叠加与共同想去。
+- **搜索用户与合并请求**：
+  - 在足迹地图页点击「搜索好友与合并」抽屉，可按用户名或昵称搜索其他用户，查看其足迹概览并发起合并请求。
+  - 接收方登录后可在顶部角标或抽屉内同意/拒绝请求；同意后双向建立合并关系，也可随时解除。
+- **多人足迹叠加地图**：
+  - 在地图页上方勾选自己及任意已合并好友，即可叠加展示多人轨迹。
+  - 颜色区分「共同已去 / 共同想去 / 已去+想去 / 仅自己 / 仅好友」，悬浮弹窗展示每个人的具体状态；支持按「全部 / 仅看已去 / 仅看想去」筛选，并支持下钻区县与给自己点亮。
+- **共同想去目的地视图**：
+  - 在足迹地图页顶层切换到「共同想去目的地」视图，勾选参与比对成员，支持「全员都想去」与「至少 2 人想去（按人数热力分级）」两种模式。
+  - 左侧地图高亮命中区域（支持下钻城市区县），右侧展示按重合人数降序排列的共同想去榜单，点击可定位高亮。
 
 ## 技术栈
 
@@ -25,99 +29,22 @@
 | 后端 | Python 3 + FastAPI + uvicorn + SQLAlchemy 2，SQLite |
 | 地图数据 | 阿里云 DataV GeoAtlas 行政区划边界（本地缓存，运行时不依赖外网） |
 
-## 目录结构
-
-```
-aiwan/
-├── backend/                 # Python 后端
-│   ├── app/
-│   │   ├── main.py          # FastAPI 入口、路由注册、CORS
-│   │   ├── database.py      # SQLite 连接（读取 .env）
-│   │   ├── models.py        # ORM 模型：Region、Spot
-│   │   ├── schemas.py       # 请求/响应模型（Pydantic）
-│   │   └── routers/         # regions.py、spots.py、stats.py
-│   ├── tests/               # pytest 接口测试
-│   ├── requirements.txt
-│   └── requirements-dev.txt
-├── frontend/                # React 前端
-│   ├── scripts/fetch-geo.mjs  # 下载并整理行政区划 GeoJSON
-│   ├── public/geo/          # 地图数据（npm run geo 生成，不入库）
-│   └── src/
-│       ├── App.tsx          # 布局 + 侧边菜单 + 路由
-│       ├── api.ts           # 后端接口封装
-│       ├── geo.ts           # 地图数据加载
-│       └── pages/
-│           ├── FootprintMap/  # 菜单 1：足迹地图
-│           └── Placeholder.tsx # 菜单 2–4 占位页
-├── docs/                    # ARCHITECTURE.md、API.md、ROADMAP.md
-├── scripts/                 # setup.sh（安装依赖）、dev.sh（一键启动）
-└── .env.example
-```
-
 ## 本地运行
 
 环境要求：Node.js 20+、Python 3.11+、git。默认端口：后端 **8787**，前端 **5273**（可在 `.env` 中修改）。
-
-### 方式一：一键启动
 
 ```bash
 bash scripts/dev.sh        # 首次会自动安装依赖并下载地图数据
 ```
 
-打开 http://localhost:5273 。按 Ctrl+C 同时停止前后端。
-
-### 方式二：分别手动运行
-
-```bash
-cp .env.example .env       # 可选，按需改端口
-
-# 1. 后端
-python3 -m venv backend/.venv
-backend/.venv/bin/pip install -r backend/requirements.txt
-cd backend && .venv/bin/uvicorn app.main:app --reload --port 8787
-
-# 2. 前端（另开终端）
-cd frontend
-npm install
-npm run geo                # 首次需要：下载行政区划地图数据（约 20 MB，1–3 分钟）
-npm run dev
-```
-
 - 前端：http://localhost:5273
-- 后端接口文档（FastAPI 自动生成）：http://127.0.0.1:8787/docs
-- 前端开发服务器已把 `/api` 代理到后端，无需处理跨域。
+- 后端 API 文档（Swagger）：http://127.0.0.1:8787/docs
 
-### 常用命令
+## 测试
 
 ```bash
-cd frontend && npm run build        # 类型检查 + 生产构建
-cd frontend && npm run typecheck    # 仅类型检查
-cd frontend && npm run geo -- --force   # 重新下载全部地图数据
-cd backend && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest   # 后端测试
+backend/.venv/bin/pytest -v backend/tests/test_api.py
+cd frontend && npx tsc --noEmit && npm run build
 ```
 
-### 网络不通怎么办
-
-- 下载 npm 包慢：`npm config set registry https://registry.npmmirror.com`
-- 下载 pip 包慢：`pip install -r backend/requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple`
-- 地图数据下载失败：重新运行 `npm run geo`（已下载的区县文件会跳过）；也可用环境变量 `GEO_BASE` 指向镜像地址。
-
-## 数据存放
-
-- 足迹数据保存在 `backend/data/aiwan.db`（SQLite，已加入 .gitignore，不会被提交）。**请自行备份这个文件**。
-- 想换位置可设置 `DATABASE_URL`，见 `.env.example`。
-
-## 开发约定
-
-- 语言：界面文案、文档、提交说明统一使用简体中文。
-- 分支：`main` 为主分支，新功能在 `feat/xxx` 分支开发后合并。
-- 提交信息：`类型: 简述`，类型取 `feat` / `fix` / `docs` / `refactor` / `chore` / `test`。
-- 前端：TypeScript 严格模式；提交前运行 `npm run build`。
-- 后端：新增接口要在 `backend/tests/` 里补测试；数据库表结构变更请同步更新 `docs/ARCHITECTURE.md`。
-- 不要提交：`.env`、数据库文件、`node_modules`、`.venv`、`frontend/public/geo/`（体积大且可重新生成）。
-
-## 文档
-
-- [架构说明](docs/ARCHITECTURE.md)
-- [接口文档](docs/API.md)
-- [路线图](docs/ROADMAP.md)
+更多说明见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)、[docs/API.md](docs/API.md) 和 [docs/ROADMAP.md](docs/ROADMAP.md)。

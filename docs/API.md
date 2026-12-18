@@ -1,142 +1,45 @@
 # 接口文档
 
-- 基础路径：`/api`；开发环境后端地址 `http://127.0.0.1:8787`（前端通过 Vite 代理访问同一路径）。
-- 数据格式：JSON，字符集 UTF-8。时间字段为 UTC，ISO 8601 格式。
-- 交互式文档（FastAPI 自动生成，可在线试用）：[http://127.0.0.1:8787/docs](http://127.0.0.1:8787/docs)，OpenAPI 描述见 `/openapi.json`。
-- 取值说明：`mode` ∈ `visited`（已去）、`wishlist`（想去）；`level` ∈ `city`、`county`。
-- 错误：校验失败返回 422，资源不存在返回 404，响应体形如 `{"detail": "该区域尚未点亮"}`。
+基础路径：`/api`（交互式文档见 `http://127.0.0.1:8787/docs`）。
+除 `/api/health`、`/api/auth/register`、`/api/auth/login` 外，所有业务接口均需在请求头携带 `Authorization: Bearer <access_token>`。
 
-## 系统
+## 1. 系统与认证
 
-### GET /api/health
-
-```json
-{"status": "ok"}
-```
-
-## 区域（城市 / 区县）
-
-### GET /api/regions
-
-列出已点亮的区域，按创建时间倒序。可选查询参数：`mode`、`level`。
-
-```bash
-curl "http://127.0.0.1:8787/api/regions?mode=visited&level=city"
-```
-
-```json
-[
-  {
-    "id": 1,
-    "adcode": "440100",
-    "name": "广州市",
-    "level": "city",
-    "mode": "visited",
-    "province": "广东省",
-    "parent_name": null,
-    "created_at": "2026-12-17T08:24:07.359491"
-  }
-]
-```
-
-### POST /api/regions
-
-点亮一个区域。**幂等**：该 adcode 已存在时更新模式，返回 200；新建返回 201。
-
-请求：
-
-```json
-{
-  "adcode": "440100",
-  "name": "广州市",
-  "level": "city",
-  "mode": "visited",
-  "province": "广东省",
-  "parent_name": null
-}
-```
-
-| 字段 | 必填 | 说明 |
+| 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| adcode | 是 | 6 位数字行政区划代码 |
-| name | 是 | 名称，1–64 字 |
-| level | 是 | `city` / `county` |
-| mode | 是 | `visited` / `wishlist` |
-| province | 否 | 所属省份名称（用于统计省份数） |
-| parent_name | 否 | 所属城市名称（区县用） |
+| GET | `/api/health` | 健康检查 |
+| POST | `/api/auth/register` | 注册新用户：`{ username, password, nickname? }`，返回 `{ access_token, token_type, user }` |
+| POST | `/api/auth/login` | 登录：`{ username, password }`，返回 `{ access_token, token_type, user }` |
+| GET | `/api/auth/me` | 获取当前登录用户信息 |
+| POST | `/api/auth/logout` | 退出登录确认 |
 
-响应：201，返回完整的区域对象（同上）。
+## 2. 个人足迹（按当前用户隔离）
 
-### GET /api/regions/{adcode}
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/regions` | 列出当前用户已点亮的区域（支持 `mode`、`level` 过滤） |
+| POST | `/api/regions` | 点亮区域（同一用户对同一 `adcode` 幂等更新 `mode`） |
+| GET | `/api/regions/{adcode}` | 查询单个已点亮区域 |
+| PATCH | `/api/regions/{adcode}` | 切换模式（`visited` / `wishlist`） |
+| DELETE | `/api/regions/{adcode}` | 取消点亮 |
+| GET / POST / PATCH / DELETE | `/api/spots` | 景点增删改查（按当前用户隔离） |
+| GET | `/api/stats` | 当前用户足迹统计（已去/想去城市、区县、省份、景点数） |
 
-查询单个区域，未点亮返回 404。
+## 3. 用户搜索与轨迹合并
 
-### PATCH /api/regions/{adcode}
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/users/search?q=` | 按用户名/昵称模糊搜索其他用户（排除自己），返回足迹概览及与当前用户的合并状态（`none` / `pending_sent` / `pending_received` / `accepted`） |
+| GET | `/api/merges` | 返回 `{ incoming, outgoing, friends }`（收到的请求、发出的请求、已合并好友列表） |
+| POST | `/api/merges/request` | 发起合并请求：`{ target_user_id, message? }` |
+| POST | `/api/merges/{request_id}/respond` | 接收方审批：`{ action: "accept" \| "reject" }` |
+| DELETE | `/api/merges/{request_id}` | 撤回待审批请求或解除已建立的合并关系 |
 
-切换模式。请求 `{"mode": "wishlist"}`，响应为更新后的区域对象。
+## 4. 多人叠加与共同想去
 
-### DELETE /api/regions/{adcode}
+> 权限校验：以下接口的 `user_ids` 只允许传入当前用户自己及与自己处于 `accepted` 合并状态的好友 ID；传入未同意合并的用户 ID 会返回 `403 Forbidden`。
 
-取消点亮，成功返回 204（无响应体），不存在返回 404。
-
-## 景点
-
-### GET /api/spots
-
-列出景点，按创建时间倒序，可选参数 `mode`。
-
-```json
-[
-  {
-    "id": 1,
-    "name": "故宫博物院",
-    "lng": 116.397,
-    "lat": 39.918,
-    "mode": "visited",
-    "note": null,
-    "created_at": "2026-12-17T08:24:07.403854"
-  }
-]
-```
-
-### POST /api/spots
-
-请求：
-
-```json
-{"name": "故宫博物院", "lng": 116.397, "lat": 39.918, "mode": "visited", "note": "冬天人少"}
-```
-
-`lng` 范围 −180 ~ 180，`lat` 范围 −90 ~ 90，`note` 可选（最多 500 字）。成功返回 201 和完整景点对象。
-
-### GET /api/spots/{id}
-
-查询单个景点，不存在返回 404。
-
-### PATCH /api/spots/{id}
-
-部分更新，可传 `name`、`lng`、`lat`、`mode`、`note` 中的任意字段，返回更新后的景点对象。
-
-### DELETE /api/spots/{id}
-
-删除景点，成功返回 204，不存在返回 404。
-
-## 统计
-
-### GET /api/stats
-
-```json
-{
-  "visited_regions": 2,
-  "visited_cities": 2,
-  "visited_counties": 0,
-  "visited_provinces": 2,
-  "visited_spots": 1,
-  "wishlist_regions": 1,
-  "wishlist_cities": 0,
-  "wishlist_counties": 1,
-  "wishlist_spots": 0
-}
-```
-
-`visited_provinces` 是已去区域涉及的不同省份数（按 `province` 字段去重）。
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/footprints/overlay?user_ids=1,2&mode=all` | 获取多位成员的足迹叠加数据（`mode` 可选 `all` / `visited` / `wishlist`），返回每个区域对应各位成员的标记明细 |
+| GET | `/api/footprints/common-wishlist?user_ids=1,2&min_count=2&all_required=false` | 聚合多位成员共同想去的目的地，按重合人数降序排列；`all_required=true` 时仅返回全员都想去的区域 |
