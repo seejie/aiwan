@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .database import engine
-from .routers import auth, footprints, merges, regions, spots, stats, users
+from .routers import auth, footprints, hsr, merges, regions, spots, stats, users
 from .seed import init_db_and_seed
 
 
@@ -27,6 +27,7 @@ app.include_router(footprints.router)
 app.include_router(regions.router)
 app.include_router(spots.router)
 app.include_router(stats.router)
+app.include_router(hsr.router)
 
 
 @app.get("/api/health", tags=["系统"], summary="健康检查")

@@ -1,6 +1,9 @@
 import type {
   AuthResponse,
   CommonWishlistResponse,
+  HsrFootprintFilter,
+  HsrOriginsResponse,
+  HsrReachableResponse,
   MergeOverview,
   MergeRequestItem,
   Mode,
@@ -102,4 +105,16 @@ export const api = {
     if (opts?.allRequired) params.set('all_required', 'true');
     return request<CommonWishlistResponse>('/api/footprints/common-wishlist?' + params.toString());
   },
+
+  // 高铁工具
+  hsrOrigins: () => request<HsrOriginsResponse>('/api/hsr/origins'),
+  hsrReachable: (originAdcode: string, maxMinutes: number, footprintFilter: HsrFootprintFilter = 'all') =>
+    request<HsrReachableResponse>(
+      '/api/hsr/reachable?origin_adcode=' +
+        encodeURIComponent(originAdcode) +
+        '&max_minutes=' +
+        maxMinutes +
+        '&footprint_filter=' +
+        footprintFilter,
+    ),
 };

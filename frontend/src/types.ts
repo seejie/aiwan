@@ -134,3 +134,51 @@ export interface CommonWishlistResponse {
 
 export type RegionInput = Pick<Region, 'adcode' | 'name' | 'level' | 'mode' | 'province' | 'parent_name'>;
 export type SpotInput = Pick<Spot, 'name' | 'lng' | 'lat' | 'mode'> & { note?: string | null };
+
+// ---------- 高铁工具 ----------
+export type HsrFootprintFilter = 'all' | 'unvisited' | 'wishlist' | 'visited';
+
+export interface HsrCity {
+  adcode: string;
+  name: string;
+  province: string | null;
+  pinyin: string;
+  lng: number | null;
+  lat: number | null;
+  is_hub: boolean;
+  user_mode: Mode | null;
+}
+
+export interface HsrOrigin extends HsrCity {
+  direct_count: number;
+}
+
+export interface HsrReachableItem extends HsrCity {
+  min_minutes: number;
+  line: string;
+  train_type: string;
+  bucket: string;
+}
+
+export interface HsrBucket {
+  key: string;
+  label: string;
+  count: number;
+}
+
+export interface HsrOriginsResponse {
+  total: number;
+  items: HsrOrigin[];
+  data_note: string;
+}
+
+export interface HsrReachableResponse {
+  origin: HsrCity;
+  max_minutes: number;
+  footprint_filter: HsrFootprintFilter;
+  total: number;
+  total_in_time: number;
+  buckets: HsrBucket[];
+  items: HsrReachableItem[];
+  data_note: string;
+}

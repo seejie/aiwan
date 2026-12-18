@@ -28,3 +28,10 @@
   1. `single`：个人足迹点亮与下钻；
   2. `overlay`：多人足迹叠加，区分共同已去、共同想去、已去+想去与单人足迹；
   3. `common`：共同想去目的地热力着色与城市定位高亮。
+
+## 高铁工具模块
+
+- **数据**：backend/app/data/hsr_routes.py 内置 102 个主要高铁城市（HSR_CITIES，含拼音与热门枢纽标记）和 325 条直达线路（ROUTES，默认双向，可用第 6 位指定反向耗时）。城市名称、省份、中心坐标运行时从 frontend/public/geo/index.json 读取，保证与地图区域精确对应；backend/tests/test_hsr.py 校验所有 adcode 均存在于地图索引且无重复线路。数据为日常最快直达耗时参考，不是实时时刻表。
+- **接口**：backend/app/routers/hsr.py 提供 /api/hsr/origins 与 /api/hsr/reachable，需登录；根据当前用户的 regions 记录计算每个城市的足迹状态并支持筛选。
+- **前端**：frontend/src/pages/HsrTool/（index.tsx 查询控制栏与结果列表，HsrMap.tsx 基于 china.json 的 ECharts 地图：耗时分档着色、起点 effectScatter、飞线 lines、城市散点），路由 /hsr，菜单位于「足迹地图」下方。「加入想去」复用 POST /api/regions。
+

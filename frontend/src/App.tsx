@@ -6,6 +6,7 @@ import {
   PictureOutlined,
   SettingOutlined,
   SwapOutlined,
+  ThunderboltOutlined,
 } from '@ant-design/icons';
 import { App as AntApp, Avatar, Badge, Button, Dropdown, Layout, Menu, Space, Spin, Typography } from 'antd';
 import { useEffect, useState } from 'react';
@@ -14,12 +15,14 @@ import { api } from './api';
 import { useAuth } from './auth';
 import AuthPage from './pages/AuthPage';
 import FootprintMap from './pages/FootprintMap';
+import HsrTool from './pages/HsrTool';
 import Placeholder from './pages/Placeholder';
 
 const { Sider, Header, Content } = Layout;
 
 const MENUS = [
   { key: '/footprint', label: '足迹地图', icon: <EnvironmentOutlined /> },
+  { key: '/hsr', label: '高铁工具', icon: <ThunderboltOutlined /> },
   { key: '/plans', label: '旅行计划', icon: <CarryOutOutlined /> },
   { key: '/albums', label: '游记相册', icon: <PictureOutlined /> },
   { key: '/settings', label: '设置', icon: <SettingOutlined /> },
@@ -168,6 +171,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Navigate to="/footprint" replace />} />
             <Route path="/footprint" element={<FootprintMap />} />
+            <Route path="/hsr" element={<HsrTool />} />
             <Route path="/plans" element={<Placeholder title="旅行计划" />} />
             <Route path="/albums" element={<Placeholder title="游记相册" />} />
             <Route path="/settings" element={<Placeholder title="设置" />} />
